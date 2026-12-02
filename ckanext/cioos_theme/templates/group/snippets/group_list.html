@@ -1,0 +1,41 @@
+{#
+Group list. Responsible organizations (type resorg) are listed like the dataset
+search page (title, description, dataset count; no logo). Every other group
+type keeps the theme's media grid, as in CKAN core's group_list.html.
+
+groups - A list of groups.
+#}
+{% block group_list %}
+{% if groups and groups[0].type == 'resorg' %}
+<ul class="dataset-list list-unstyled resorg-list">
+  {% block resorg_list_inner %}
+  {% for group in groups %}
+    {% set description = h.get_translated(group, 'description') %}
+    <li class="dataset-item">
+      <div class="dataset-content">
+        <h3 class="dataset-heading">
+          <a href="{{ h.url_for(group.type ~ '.read', id=group.name) }}">{{ h.get_translated(group, 'title') or group.display_name }}</a>
+        </h3>
+        {% if description %}
+          <div>{{ h.markdown_extract(description, extract_length=180) }}</div>
+        {% endif %}
+        {% if group.package_count %}
+          <strong class="count">{{ ungettext('{num} Dataset', '{num} Datasets', group.package_count).format(num=group.package_count) }}</strong>
+        {% elif group.package_count == 0 %}
+          <span class="count">{{ _('0 Datasets') }}</span>
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+  {% endblock %}
+</ul>
+{% else %}
+<ul class="media-grid" data-module="media-grid">
+  {% block group_list_inner %}
+  {% for group in groups %}
+    {% snippet "group/snippets/group_item.html", group=group, position=loop.index, show_capacity=show_capacity %}
+  {% endfor %}
+  {% endblock %}
+</ul>
+{% endif %}
+{% endblock %}
