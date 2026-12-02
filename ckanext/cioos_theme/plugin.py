@@ -22,6 +22,7 @@ from six.moves.urllib.parse import urlparse
 
 import ckanext.cioos_theme.cli as cli
 import ckanext.cioos_theme.helpers as cioos_helpers
+import ckanext.cioos_theme.search_text as search_text
 from ckanext.dcat.utils import url_to_rdflib_format
 from ckanext.scheming.helpers import scheming_language_text
 from ckanext.scheming.validation import scheming_validator
@@ -943,6 +944,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if data_type != "dataset":
                 return data_dict
 
+            # Translated fields are JSON strings with escaped accents, which no search
+            # term can match: index them with the real characters. The extras_* copies
+            # are what the catch-all text field is built from.
+            for key in list(data_dict):
+                if key in search_text.JSON_TEXT_FIELDS or key.startswith("extras_"):
+                    data_dict[key] = search_text.unescape_json(data_dict[key])
+
             tags_dict = lang_dict(data_dict.get("keywords"))
 
             # update tag list by language
@@ -1246,11 +1254,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def before_dataset_search(self, search_params):
         if toolkit.request:
             lang = toolkit.h.lang()
-            search_params["qf"] = "name^4 title_%s^4 tags_%s^2 text_%s text" % (
-                lang,
-                lang,
-                lang,
-            )
+            search_params["qf"] = search_text.query_fields(lang)
 
         extras = search_params.get("extras", {})
         search_params["fq_list"] = search_params.get("fq_list", [])
