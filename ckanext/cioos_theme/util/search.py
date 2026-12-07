@@ -12,19 +12,28 @@ from ckan.lib.search import PackageSearchQuery, make_connection  # , SolrSetting
 log = logging.getLogger(__name__)
 
 
+def _all_datasets():
+    """Solr params matching every active dataset of this site.
+
+    defType is set explicitly: the /select handler defaults to edismax, which
+    does not read q as a match-all query.
+    """
+    return {
+        "q": "*:*",
+        "defType": "lucene",
+        "fq": '+site_id:"%s" +state:active -type:harvest' % config.get("ckan.site_id"),
+    }
+
+
 class GeoPackageSearchQuery(PackageSearchQuery):
     def get_count(self):
         """
         Return the count of all indexed packages.
         """
-        query = "*: *"
-        fq = '+site_id: "%s" ' % config.get("ckan.site_id")
-        fq += "+state: active -type: harvest"
-
         conn = make_connection()
 
         try:
-            data = conn.search(query, fq=fq, rows=0)
+            data = conn.search(**_all_datasets(), rows=0)
         except Exception as e:
             error = f"Error in GeoPackageSearchQuery.get_count: {e}"
             log.error(error)
@@ -36,15 +45,10 @@ class GeoPackageSearchQuery(PackageSearchQuery):
         """
         Return a list of the name and metadata_modified s of indexed packages.
         """
-        query = "*: *"
-        fq = '+site_id: "%s" ' % config.get("ckan.site_id")
-        fq += "+state: active -type: harvest"
-
         conn = make_connection()
         try:
             data = conn.search(
-                query,
-                fq=fq,
+                **_all_datasets(),
                 rows=max_results,
                 fields="name,metadata_modified",
                 start=start,
