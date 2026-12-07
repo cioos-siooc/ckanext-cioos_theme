@@ -349,6 +349,21 @@ def render_datacite_xml(id):
     return toolkit.render("package/datacite.html", extra_vars={"pkg_dict": pkg})
 
 
+def render_harvest_document(id):
+    try:
+        toolkit.check_access("package_show", {"user": g.user}, {"id": id})
+    except toolkit.ObjectNotFound:
+        toolkit.abort(404, _("Dataset not found"))
+    except toolkit.NotAuthorized:
+        toolkit.abort(403, _("Unauthorized to read package %s") % id)
+    content = cioos_helpers.harvest_document(id)
+    if not content:
+        toolkit.abort(404, _("This dataset has no harvested metadata record"))
+    response = make_response(content)
+    response.headers["Content-Type"] = "application/xml; charset=utf-8"
+    return response
+
+
 def render_basic_package_view(id):
     pkg = toolkit.get_action("package_show")(data_dict={"id": id})
     return toolkit.render("package/basic.html", extra_vars={"pkg_dict": pkg})
@@ -539,6 +554,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             ("/eov-icon/<filename>", "eov_icon", render_eov_icon),
             ("/dataset/<id>.dcxml", "datacite_xml", render_datacite_xml),
             ("/dataset/<id>.basic", "package_basic", render_basic_package_view),
+            ("/dataset/<id>/source.xml", "harvest_document", render_harvest_document),
             ("/", "home", cioos_home_index),
         ]
         for rule in rules:
@@ -755,6 +771,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "cioos_get_dataset_extents_url": cioos_helpers.get_dataset_extents_url,
             "cioos_get_ra_extents_url": cioos_helpers.get_ra_extents_url,
             "cioos_get_extra_value": self._get_extra_value,
+            "cioos_harvest_document_label": cioos_helpers.harvest_document_label,
             "structured_data": cioos_helpers.structured_data,
             # Config access helpers
             "cioos_get_header_file_name": lambda: toolkit.config.get(

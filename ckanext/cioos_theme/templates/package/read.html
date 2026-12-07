@@ -153,6 +153,10 @@
       </h2>
       <nav>
         <ul class="list-unstyled nav nav-simple">
+        {% set harvest_document_label = h.cioos_harvest_document_label(pkg.id) %}
+        {% if harvest_document_label %}
+          <li class="nav-item"><a href="{{ h.url_for('cioos.harvest_document', id=pkg.get('name') or pkg.id) }}"><span class="item-label">{{ harvest_document_label }}</span></a></li>
+        {% endif %}
         {% if c.userobj %}
           <li class="nav-item"><a href="{{ h.url_for(controller='dataset', action='read', id=pkg.get('name') or pkg.id) }}.dcxml"><span class="item-label">{{ _('DataCite XML')}}</span></a></li>
           {% endif %}

@@ -8,6 +8,7 @@ available to Controllers. This module is available to templates as 'h'.
 
 import copy
 import functools
+import io
 import json
 import logging
 import os
@@ -22,6 +23,7 @@ import ckan.model as model
 import ckan.plugins as p
 import ckan.plugins.toolkit as toolkit
 import jsonpickle
+import lxml.etree as ET
 from ckantoolkit import _, c, config
 from rdflib.namespace import RDF
 
@@ -1040,3 +1042,40 @@ def structured_data(next_helper, dataset_dict, profiles=None):
     in the dataset page template.
     """
     return dataset_jsonld(dataset_dict, profiles)
+
+
+# Root element namespace -> label of the metadata standard a harvested record uses.
+HARVEST_DOCUMENT_STANDARDS = {
+    "http://standards.iso.org/iso/19115/-3/mdb/": "ISO 19115-3",
+    "http://www.isotc211.org/2005/gmi": "ISO 19115-2",
+    "http://www.isotc211.org/2005/gmd": "ISO 19139",
+}
+
+
+def harvest_document(pkg_id):
+    """The XML record the dataset was harvested from, or None.
+
+    Harvesters keep it in the ``harvest_document_content`` extra (harvest
+    objects are purged periodically, so it is the only durable copy).
+    """
+    pkg = model.Package.get(pkg_id)
+    content = pkg.extras.get("harvest_document_content") if pkg else None
+    return content if content and content.lstrip().startswith("<") else None
+
+
+def harvest_document_label(pkg_id):
+    """Format label for the dataset's harvested XML record, or None if it has none."""
+    content = harvest_document(pkg_id)
+    if not content:
+        return None
+    try:
+        _event, root = next(
+            ET.iterparse(io.BytesIO(content.encode("utf-8")), events=("start",))
+        )
+        namespace = ET.QName(root).namespace or ""
+    except (ET.XMLSyntaxError, StopIteration):
+        namespace = ""
+    for prefix, standard in HARVEST_DOCUMENT_STANDARDS.items():
+        if namespace.startswith(prefix):
+            return standard + " XML"
+    return _("Source XML")

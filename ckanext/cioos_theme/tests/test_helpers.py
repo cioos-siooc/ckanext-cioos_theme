@@ -133,3 +133,52 @@ def test_spatial_default_extent_defaults_to_leaflet_world_bounds():
 @pytest.mark.ckan_config("ckanext.spatial.default_extent", "[[40.0, -71.0], [62.0, -42.0]]")
 def test_spatial_default_extent_rendered_on_search_map(app):
     assert 'data-default_extent="[[40.0, -71.0], [62.0, -42.0]]"' in app.get("/dataset/").body
+
+
+ISO_19115_3_RECORD = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<mdb:MD_Metadata xmlns:mdb="http://standards.iso.org/iso/19115/-3/mdb/2.0"/>'
+)
+
+
+def _package_with_document(name, content):
+    from ckan import model
+
+    pkg = model.Package(name=name)
+    if content is not None:
+        pkg.extras = {"harvest_document_content": content}
+    model.Session.add(pkg)
+    model.Session.commit()
+    return pkg
+
+
+@pytest.mark.usefixtures("clean_db")
+@pytest.mark.parametrize(
+    "content, label",
+    [
+        (ISO_19115_3_RECORD, "ISO 19115-3 XML"),
+        ('<gmi:MI_Metadata xmlns:gmi="http://www.isotc211.org/2005/gmi"/>', "ISO 19115-2 XML"),
+        ('<gmd:MD_Metadata xmlns:gmd="http://www.isotc211.org/2005/gmd"/>', "ISO 19139 XML"),
+        ("<record/>", "Source XML"),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_harvest_document_label_names_the_record_standard(content, label, test_request_context):
+    from ckanext.cioos_theme.helpers import harvest_document_label
+
+    pkg = _package_with_document("harvested", content)
+    with test_request_context():
+        assert harvest_document_label(pkg.id) == label
+
+
+@pytest.mark.usefixtures("clean_db", "with_plugins")
+def test_harvest_document_view_serves_the_stored_record(app):
+    _package_with_document("harvested", ISO_19115_3_RECORD)
+    _package_with_document("not-harvested", None)
+
+    response = app.get("/dataset/harvested/source.xml")
+    assert response.headers["Content-Type"].startswith("application/xml")
+    assert response.body == ISO_19115_3_RECORD
+    app.get("/dataset/not-harvested/source.xml", status=404)
+    app.get("/dataset/no-such-dataset/source.xml", status=404)
