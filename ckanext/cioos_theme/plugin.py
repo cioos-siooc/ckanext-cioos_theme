@@ -79,6 +79,11 @@ def lang_dict(value):
     return decoded if isinstance(decoded, dict) else {}
 
 
+def xml_text(element):
+    """The text of an XML element and its descendants, whitespace collapsed."""
+    return " ".join(" ".join(element.itertext()).split())
+
+
 def geojson_to_bbox(o):
     return shape(o).bounds
 
@@ -1020,12 +1025,8 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                             "No default language set in xml document. can not split document into language fields"
                         )
 
-                    data_dict["harvest_document_content_en"] = ET.strip_tags(
-                        root_en, "*", "*"
-                    )
-                    data_dict["harvest_document_content_fr"] = ET.strip_tags(
-                        root_fr, "*", "*"
-                    )
+                    data_dict["harvest_document_content_en"] = xml_text(root_en)
+                    data_dict["harvest_document_content_fr"] = xml_text(root_fr)
                 except ET.XMLSyntaxError as err:
                     log.error(err)
 

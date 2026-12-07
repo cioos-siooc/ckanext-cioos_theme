@@ -2,9 +2,8 @@
 
 import json
 
-import pytest
-
 import ckan.plugins as p
+import pytest
 
 TRANSLATED = {"fr": "Mosaïques de photos aériennes", "en": "Aerial Photo Mosaics"}
 # what CKAN stores: JSON dumped with ensure_ascii, so the accents are escaped
