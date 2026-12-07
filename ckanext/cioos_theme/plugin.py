@@ -1081,12 +1081,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
             # create temporal extent index.
             # Composite field path: temporal-extent is a JSON string {"begin": ..., "end": ...}
+            # (or the extras_temporal-extent copy that survives ckanext-dcat's before_dataset_index,
+            # which pops the plain key: see get_composite_value).
             # Fallback path: harvested datasets may store temporal-extent-begin / temporal-extent-end
             # as separate extras (the harvester flattened the composite before storing).
-            te = data_dict.get("temporal-extent", "{}")
-            temporal_extent = cioos_helpers.load_json(te) if te else {}
-            if isinstance(temporal_extent, list):
-                temporal_extent = temporal_extent[0]
+            temporal_extent = cioos_helpers.get_composite_value(
+                data_dict, "temporal-extent"
+            )
             temporal_extent_begin = temporal_extent.get("begin") or data_dict.get(
                 "temporal-extent-begin"
             )
@@ -1108,17 +1109,15 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                 )
 
             # create vertical extent index
-            ve = data_dict.get("vertical-extent", "{}")
-            if ve:
-                vertical_extent = cioos_helpers.load_json(ve)
-                if isinstance(vertical_extent, list):
-                    vertical_extent = vertical_extent[0]
-                vertical_extent_min = vertical_extent.get("min")
-                vertical_extent_max = vertical_extent.get("max")
-                if vertical_extent_min:
-                    data_dict["vertical-extent-min"] = vertical_extent_min
-                if vertical_extent_max:
-                    data_dict["vertical-extent-max"] = vertical_extent_max
+            vertical_extent = cioos_helpers.get_composite_value(
+                data_dict, "vertical-extent"
+            )
+            vertical_extent_min = vertical_extent.get("min")
+            vertical_extent_max = vertical_extent.get("max")
+            if vertical_extent_min:
+                data_dict["vertical-extent-min"] = vertical_extent_min
+            if vertical_extent_max:
+                data_dict["vertical-extent-max"] = vertical_extent_max
 
             # eov is multi select so it is a json list rather then a python list
             if data_dict.get("eov"):

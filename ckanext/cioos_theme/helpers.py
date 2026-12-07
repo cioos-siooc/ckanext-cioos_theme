@@ -61,6 +61,26 @@ def load_json(j):
     return new_val
 
 
+def get_composite_value(data_dict, field):
+    """Return the first item of a composite / composite_repeating field as a dict.
+
+    Used from ``before_dataset_index``. ckanext-dcat's ``before_dataset_index``
+    runs before this plugin's and, for every schema field declared with
+    ``repeating_subfields`` (temporal-extent, vertical-extent, ...), writes the
+    flattened ``extras_<field>__<key>`` keys and then pops the plain ``<field>``
+    key. CKAN core, however, already keeps the raw value under
+    ``extras_<field>`` (JSON string), which survives. Read the plain key first
+    and fall back to that copy, so the extent indexes are also built for
+    datasets that were not harvested with flat ``temporal-extent-begin/-end``
+    extras.
+    """
+    value = data_dict.get(field) or data_dict.get("extras_" + field)
+    value = load_json(value) if value else {}
+    if isinstance(value, list):
+        value = value[0] if value else {}
+    return value if isinstance(value, dict) else {}
+
+
 def load_about_markdown():
     """
     Load about page content from markdown files.

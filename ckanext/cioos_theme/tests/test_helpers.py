@@ -2,7 +2,7 @@
 
 import pytest
 
-from ckanext.cioos_theme.helpers import theme_color_overrides
+from ckanext.cioos_theme.helpers import get_composite_value, theme_color_overrides
 
 
 @pytest.mark.ckan_config("ckan.cioos.primary_color", "#1b6ca8")
@@ -133,3 +133,65 @@ def test_spatial_default_extent_defaults_to_leaflet_world_bounds():
 @pytest.mark.ckan_config("ckanext.spatial.default_extent", "[[40.0, -71.0], [62.0, -42.0]]")
 def test_spatial_default_extent_rendered_on_search_map(app):
     assert 'data-default_extent="[[40.0, -71.0], [62.0, -42.0]]"' in app.get("/dataset/").body
+
+
+# -- get_composite_value: the extent indexes must survive ckanext-dcat ----------
+# ckanext-dcat pops the plain repeating_subfields key before this plugin's
+# before_dataset_index runs; CKAN core keeps the raw value in extras_<field>.
+
+TEMPORAL = '[{"begin": "2016-08-22", "end": "2016-09-01"}]'
+
+
+def test_get_composite_value_plain_list():
+    data = {"temporal-extent": [{"begin": "2016-08-22", "end": "2016-09-01"}]}
+    assert get_composite_value(data, "temporal-extent") == {
+        "begin": "2016-08-22",
+        "end": "2016-09-01",
+    }
+
+
+def test_get_composite_value_plain_json_string():
+    assert get_composite_value({"temporal-extent": TEMPORAL}, "temporal-extent") == {
+        "begin": "2016-08-22",
+        "end": "2016-09-01",
+    }
+
+
+def test_get_composite_value_falls_back_to_extras_copy():
+    # what the hook sees after ckanext-dcat has popped the plain key
+    data = {
+        "extras_temporal-extent": TEMPORAL,
+        "extras_temporal-extent__begin": "2016-08-22",
+    }
+    assert get_composite_value(data, "temporal-extent") == {
+        "begin": "2016-08-22",
+        "end": "2016-09-01",
+    }
+
+
+def test_get_composite_value_prefers_plain_key():
+    data = {
+        "temporal-extent": [{"begin": "2020-01-01"}],
+        "extras_temporal-extent": TEMPORAL,
+    }
+    assert get_composite_value(data, "temporal-extent") == {"begin": "2020-01-01"}
+
+
+def test_get_composite_value_vertical_extent_from_extras():
+    data = {"extras_vertical-extent": '[{"min": "0.0", "max": "1.5"}]'}
+    assert get_composite_value(data, "vertical-extent") == {"min": "0.0", "max": "1.5"}
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {},
+        {"temporal-extent": ""},
+        {"temporal-extent": []},
+        {"extras_temporal-extent": "[]"},
+        {"extras_temporal-extent": "not json"},
+        {"temporal-extent": 5},
+    ],
+)
+def test_get_composite_value_returns_empty_dict_when_unusable(data):
+    assert get_composite_value(data, "temporal-extent") == {}
