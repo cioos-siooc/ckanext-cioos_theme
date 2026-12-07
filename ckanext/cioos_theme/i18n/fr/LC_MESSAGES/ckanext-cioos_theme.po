@@ -878,3 +878,15 @@ msgstr "Les limites ont été traduites automatiquement"
 
 msgid "Method: %(method)s"
 msgstr "Méthode : %(method)s"
+
+#: ckanext/cioos_theme/helpers.py
+msgid "Source XML"
+msgstr "XML source"
+
+#: ckanext/cioos_theme/plugin.py
+msgid "This dataset has no harvested metadata record"
+msgstr "Ce jeu de données n'a pas de fiche de métadonnées moissonnée"
+
+#: ckanext/cioos_theme/plugin.py
+msgid "Unauthorized to read package %s"
+msgstr "Non autorisé à consulter le jeu de données %s"
