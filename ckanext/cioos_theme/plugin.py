@@ -22,6 +22,7 @@ from six.moves.urllib.parse import urlparse
 
 import ckanext.cioos_theme.cli as cli
 import ckanext.cioos_theme.helpers as cioos_helpers
+import ckanext.cioos_theme.search_text as search_text
 from ckanext.dcat.utils import url_to_rdflib_format
 from ckanext.cioos_theme.util.collections import extract_collections
 from ckanext.scheming.helpers import scheming_language_text
@@ -77,6 +78,11 @@ def lang_dict(value):
     """
     decoded = cioos_helpers.load_json(value) if value else {}
     return decoded if isinstance(decoded, dict) else {}
+
+
+def xml_text(element):
+    """The text of an XML element and its descendants, whitespace collapsed."""
+    return " ".join(" ".join(element.itertext()).split())
 
 
 def geojson_to_bbox(o):
@@ -747,6 +753,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             "cioos_get_datacite_org": cioos_helpers.get_datacite_org,
             "cioos_get_datacite_test_mode": cioos_helpers.get_datacite_test_mode,
             "cioos_helper_available": cioos_helpers.helper_available,
+            "cioos_spatial_default_extent": cioos_helpers.spatial_default_extent,
             "cioos_group_contacts": self.group_by_ind_or_org,
             "cioos_get_fully_qualified_package_uri": cioos_helpers.get_fully_qualified_package_uri,
             "cioos_version": cioos_helpers.cioos_version,
@@ -945,6 +952,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             if data_type != "dataset":
                 return data_dict
 
+            # Translated fields are JSON strings with escaped accents, which no search
+            # term can match: index them with the real characters. The extras_* copies
+            # are what the catch-all text field is built from.
+            for key in list(data_dict):
+                if key in search_text.JSON_TEXT_FIELDS or key.startswith("extras_"):
+                    data_dict[key] = search_text.unescape_json(data_dict[key])
+
             tags_dict = lang_dict(data_dict.get("keywords"))
 
             # update tag list by language
@@ -1014,12 +1028,8 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                             "No default language set in xml document. can not split document into language fields"
                         )
 
-                    data_dict["harvest_document_content_en"] = ET.strip_tags(
-                        root_en, "*", "*"
-                    )
-                    data_dict["harvest_document_content_fr"] = ET.strip_tags(
-                        root_fr, "*", "*"
-                    )
+                    data_dict["harvest_document_content_en"] = xml_text(root_en)
+                    data_dict["harvest_document_content_fr"] = xml_text(root_fr)
                 except ET.XMLSyntaxError as err:
                     log.error(err)
 
@@ -1092,12 +1102,13 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
             # create temporal extent index.
             # Composite field path: temporal-extent is a JSON string {"begin": ..., "end": ...}
+            # (or the extras_temporal-extent copy that survives ckanext-dcat's before_dataset_index,
+            # which pops the plain key: see get_composite_value).
             # Fallback path: harvested datasets may store temporal-extent-begin / temporal-extent-end
             # as separate extras (the harvester flattened the composite before storing).
-            te = data_dict.get("temporal-extent", "{}")
-            temporal_extent = cioos_helpers.load_json(te) if te else {}
-            if isinstance(temporal_extent, list):
-                temporal_extent = temporal_extent[0]
+            temporal_extent = cioos_helpers.get_composite_value(
+                data_dict, "temporal-extent"
+            )
             temporal_extent_begin = temporal_extent.get("begin") or data_dict.get(
                 "temporal-extent-begin"
             )
@@ -1119,17 +1130,15 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
                 )
 
             # create vertical extent index
-            ve = data_dict.get("vertical-extent", "{}")
-            if ve:
-                vertical_extent = cioos_helpers.load_json(ve)
-                if isinstance(vertical_extent, list):
-                    vertical_extent = vertical_extent[0]
-                vertical_extent_min = vertical_extent.get("min")
-                vertical_extent_max = vertical_extent.get("max")
-                if vertical_extent_min:
-                    data_dict["vertical-extent-min"] = vertical_extent_min
-                if vertical_extent_max:
-                    data_dict["vertical-extent-max"] = vertical_extent_max
+            vertical_extent = cioos_helpers.get_composite_value(
+                data_dict, "vertical-extent"
+            )
+            vertical_extent_min = vertical_extent.get("min")
+            vertical_extent_max = vertical_extent.get("max")
+            if vertical_extent_min:
+                data_dict["vertical-extent-min"] = vertical_extent_min
+            if vertical_extent_max:
+                data_dict["vertical-extent-max"] = vertical_extent_max
 
             # eov is multi select so it is a json list rather then a python list
             if data_dict.get("eov"):
@@ -1266,11 +1275,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     def before_dataset_search(self, search_params):
         if toolkit.request:
             lang = toolkit.h.lang()
-            search_params["qf"] = "name^4 title_%s^4 tags_%s^2 text_%s text" % (
-                lang,
-                lang,
-                lang,
-            )
+            search_params["qf"] = search_text.query_fields(lang)
 
         extras = search_params.get("extras", {})
         search_params["fq_list"] = search_params.get("fq_list", [])
