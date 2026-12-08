@@ -141,18 +141,23 @@ ISO_19115_3_RECORD = (
 )
 
 
-def _package_with_document(name, content):
+
+@pytest.fixture
+def packages(monkeypatch):
+    """Stub Package.get with in-memory packages (`just test` runs on the dev database)."""
     from ckan import model
 
-    pkg = model.Package(name=name)
-    if content is not None:
-        pkg.extras = {"harvest_document_content": content}
-    model.Session.add(pkg)
-    model.Session.commit()
-    return pkg
+    stored = {}
+
+    def add(name, content):
+        extras = None if content is None else {"harvest_document_content": content}
+        stored[name] = model.Package(id=name, name=name, state="active", extras=extras)
+        return stored[name]
+
+    monkeypatch.setattr(model.Package, "get", classmethod(lambda cls, ref, **kw: stored.get(ref)))
+    return add
 
 
-@pytest.mark.usefixtures("clean_db")
 @pytest.mark.parametrize(
     "content, label",
     [
@@ -164,18 +169,20 @@ def _package_with_document(name, content):
         (None, None),
     ],
 )
-def test_harvest_document_label_names_the_record_standard(content, label, test_request_context):
+def test_harvest_document_label_names_the_record_standard(
+    content, label, packages, test_request_context
+):
     from ckanext.cioos_theme.helpers import harvest_document_label
 
-    pkg = _package_with_document("harvested", content)
+    packages("harvested", content)
     with test_request_context():
-        assert harvest_document_label(pkg.id) == label
+        assert harvest_document_label("harvested") == label
 
 
-@pytest.mark.usefixtures("clean_db", "with_plugins")
-def test_harvest_document_view_serves_the_stored_record(app):
-    _package_with_document("harvested", ISO_19115_3_RECORD)
-    _package_with_document("not-harvested", None)
+@pytest.mark.usefixtures("with_plugins")
+def test_harvest_document_view_serves_the_stored_record(app, packages):
+    packages("harvested", ISO_19115_3_RECORD)
+    packages("not-harvested", None)
 
     response = app.get("/dataset/harvested/source.xml")
     assert response.headers["Content-Type"].startswith("application/xml")

@@ -1059,7 +1059,7 @@ def harvest_document(pkg_id):
     objects are purged periodically, so it is the only durable copy).
     """
     pkg = model.Package.get(pkg_id)
-    content = pkg.extras.get("harvest_document_content") if pkg else None
+    content = (pkg.extras or {}).get("harvest_document_content") if pkg else None
     return content if content and content.lstrip().startswith("<") else None
 
 
