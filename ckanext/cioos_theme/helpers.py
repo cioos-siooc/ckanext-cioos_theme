@@ -13,6 +13,7 @@ import logging
 import os
 import re
 from collections import OrderedDict
+from importlib import metadata
 from urllib.parse import urlparse
 
 # from ckantoolkit import h
@@ -20,13 +21,11 @@ import ckan.logic as logic
 import ckan.model as model
 import ckan.plugins as p
 import ckan.plugins.toolkit as toolkit
-from importlib import metadata
 import jsonpickle
-from ckan.common import config
 from ckantoolkit import _, c, config
+from rdflib.namespace import RDF
 
 from ckanext.dcat.processors import RDFSerializer
-from rdflib.namespace import RDF
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +59,26 @@ def load_json(j):
     except Exception:
         new_val = j
     return new_val
+
+
+def get_composite_value(data_dict, field):
+    """Return the first item of a composite / composite_repeating field as a dict.
+
+    Used from ``before_dataset_index``. ckanext-dcat's ``before_dataset_index``
+    runs before this plugin's and, for every schema field declared with
+    ``repeating_subfields`` (temporal-extent, vertical-extent, ...), writes the
+    flattened ``extras_<field>__<key>`` keys and then pops the plain ``<field>``
+    key. CKAN core, however, already keeps the raw value under
+    ``extras_<field>`` (JSON string), which survives. Read the plain key first
+    and fall back to that copy, so the extent indexes are also built for
+    datasets that were not harvested with flat ``temporal-extent-begin/-end``
+    extras.
+    """
+    value = data_dict.get(field) or data_dict.get("extras_" + field)
+    value = load_json(value) if value else {}
+    if isinstance(value, list):
+        value = value[0] if value else {}
+    return value if isinstance(value, dict) else {}
 
 
 def load_about_markdown():
@@ -162,6 +181,17 @@ def helper_available(helper_name):
     return True
 
 
+def spatial_default_extent():
+    """Initial extent of the search maps, as Leaflet bounds [[lat, lon], [lat, lon]].
+
+    Read from ``ckanext.spatial.default_extent`` (``CKANEXT__SPATIAL__DEFAULT_EXTENT``);
+    defaults to the whole world.
+    """
+    return toolkit.config.get(
+        "ckanext.spatial.default_extent", "[[-90, -180], [90, 180]]"
+    )
+
+
 THEME_COLOR_TOKENS = {
     "ckan.cioos.primary_color": "--cioos-primary",
     "ckan.cioos.primary_dark_color": "--cioos-primary-dark",
@@ -213,7 +243,7 @@ def eov_icon_color():
     return None
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def bundled_eov_icons():
     return frozenset(f for f in os.listdir(EOV_ICON_DIR) if f.endswith(".svg"))
 
@@ -375,7 +405,6 @@ def get_fully_qualified_package_uri(pkg, uri_field, default_code_space=None):
         code = uri.get("code")
         if isinstance(code, list):
             code = code[0]
-        version = uri.get("version")
         if not code:
             continue
         if toolkit.h.is_url(code):
@@ -536,7 +565,7 @@ def cioos_get_eovs(show_all=False):
 # follows alphabetically.
 EOV_CATEGORY_ORDER = (
     "Physical",
-    "BioEcosystems",
+    "Biology and Ecosystems",
     "Biogeochemical",
     "Cross-disciplinary",
     "Other",
