@@ -350,6 +350,36 @@ aside #dataset-map {
 .module-content {
   padding: 0 2rem;
 }
+
+/* Medium viewports (e.g. a half-width window): CKAN caps .container at 768px
+   from 768px to 991px and 992px up to 1199px, leaving wide empty margins
+   beside the two-column layout. Fill the width there instead; wide screens
+   keep CKAN's cap, which the header's 1140px matches. The full row gutter
+   leaves a 12px edge on both sides, in line with the header. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .container {
+    --bs-gutter-x: 1.5rem;
+    max-width: none;
+  }
+
+  .module-content {
+    padding: 0 1rem;
+  }
+}
+
+/* Even spacing: the row gutter alone separates the page edges, the sidebar
+   and the primary column. CKAN zeroes the sidebar's padding, so the row's
+   negative margin pushes it past the container edge (give it back its left
+   gutter), and the primary column's .module-content padding would add to the
+   gutter on both sides. */
+.main .secondary {
+  padding-left: calc(var(--bs-gutter-x) * 0.5);
+}
+
+.primary .module-content {
+  padding-left: 0;
+  padding-right: 0;
+}
 .media-grid {
   background: var(--cioos-light-bg);
   border: 1px solid #ddd;
