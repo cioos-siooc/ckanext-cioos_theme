@@ -1,7 +1,6 @@
 {% ckan_extends %} {% block styles %} {{ super() }} {% asset
 'ckanext-spatial/spatial_query_css' %} {% endblock %} {% block scripts %} {{
-super() }} {% asset 'ckanext-spatial/spatial_query_js' %} {% asset
-'ckanext-cioos_theme/spatial_fix_js' %} {% endblock %} {% block
+super() }} {% asset 'ckanext-spatial/spatial_query_js' %} {% endblock %} {% block
 page_primary_action %} {% if h.check_access('package_create', {'owner_org':
 group_dict.id}) %} {% snippet 'snippets/add_dataset.html', group=group_dict.id
 %} {% endif %} {% endblock %} {% block primary_content_inner %} {% block

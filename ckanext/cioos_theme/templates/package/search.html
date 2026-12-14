@@ -1,8 +1,7 @@
 {% extends "page.html" %} {% import 'macros/form.html' as form %} {% block
 styles %} {{ super() }} {% asset 'ckanext-spatial/spatial_query_css' %} {%
 endblock %} {% block scripts %} {{ super() }} {% asset
-'ckanext-spatial/spatial_query_js' %} {% asset
-'ckanext-cioos_theme/spatial_fix_js' %} {% endblock %} {% set lang = h.lang() %}
+'ckanext-spatial/spatial_query_js' %} {% endblock %} {% set lang = h.lang() %}
 {% set default_extent = h.cioos_spatial_default_extent() %} {% set
 dataset_extents_url = h.cioos_get_dataset_extents_url(q=c.q, fields=c.fields,
 bbox_values=request.args.get('ext_bbox'), output='json') %} {% set
