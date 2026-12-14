@@ -401,32 +401,16 @@ class CIOOSDCATProfile(SchemaOrgProfile):
         notes = dataset_dict.get("notes_translated", dataset_dict.get("notes"))
         title = dataset_dict.get("title_translated", dataset_dict.get("title"))
 
-        # remove previous notes and replace with translated version
-        for s, p, o in self.g.triples((None, RDF.type, SCHEMA.Dataset)):
-            self.g.remove((s, SCHEMA.description, None))
-            notes_obj = load_json(notes)
-            if isinstance(notes_obj, dict):
-                for lang in notes_obj:
-                    self.g.add(
-                        (s, SCHEMA.description, Literal(notes_obj[lang], lang=lang))
-                    )
-            else:
-                self.g.add((s, SCHEMA.name, Literal(notes_obj, lang=default_language)))
-
-            self.g.remove((s, SCHEMA.name, None))
-            title_obj = load_json(title)
-            if isinstance(title_obj, dict):
-                for lang in title_obj:
-                    self.g.add((s, SCHEMA.name, Literal(title_obj[lang], lang=lang)))
-            else:
-                self.g.add((s, SCHEMA.name, Literal(title_obj, lang=default_language)))
+        for predicate, value in (
+            (SCHEMA.description, load_json(notes)),
+            (SCHEMA.name, load_json(title)),
+        ):
+            if not isinstance(value, dict):
+                value = {default_language: value}
+            for lang, text in value.items():
+                self.g.add((dataset_ref, predicate, Literal(text, lang=lang)))
 
     def _catalog_graph(self, dataset_ref, dataset_dict):
-        # remove all previous catalogs set by base profile as it is garbage.
-        for s, p, o in self.g.triples((None, RDF.type, SCHEMA.DataCatalog)):
-            self.g.remove((s, None, None))
-        self.g.remove((dataset_ref, SCHEMA.includedInDataCatalog, None))
-
         inc_dc_list = dataset_dict.get("included_in_data_catalogue")
         if inc_dc_list:
             for dc in inc_dc_list:
@@ -498,9 +482,12 @@ class CIOOSDCATProfile(SchemaOrgProfile):
                 # No organization nor publisher_uri
                 publisher_details = BNode()
 
-            self.g.remove((dataset_ref, SCHEMA.publisher, None))
+            # The publisher node can be shared with other datasets of the graph
+            # (catalogue pages): replace its name and contact, not add more.
+            old_contacts = list(self.g.objects(publisher_details, SCHEMA.contactPoint))
             self.g.remove((publisher_details, SCHEMA.name, None))
             self.g.remove((publisher_details, SCHEMA.contactPoint, None))
+            self._remove_unreferenced(old_contacts)
 
             # add publisher
             self.g.add((publisher_details, RDF.type, SCHEMA.Organization))
@@ -527,6 +514,9 @@ class CIOOSDCATProfile(SchemaOrgProfile):
             g.add((dataset_ref, SCHEMA.distribution, distribution))
             g.add((distribution, RDF.type, SCHEMA.DataDownload))
             self._distribution_graph(distribution, resource_dict)
+            url = g.value(distribution, SCHEMA.url)
+            if url:
+                g.add((distribution, SCHEMA.contentUrl, url))
 
     def _tags_graph(self, dataset_ref, dataset_dict):
         keywords = dataset_dict.get("keywords", [])
@@ -534,11 +524,32 @@ class CIOOSDCATProfile(SchemaOrgProfile):
             for tag in dedupe_keywords(keywords[lang]):
                 self.g.add((dataset_ref, SCHEMA.keywords, Literal(tag, lang=lang)))
 
+    def _remove_unreferenced(self, nodes):
+        """Remove the nodes no triple points to any more, then their orphans.
+
+        The graph can hold other datasets (a catalogue page reuses one graph for
+        all its datasets), so cleanup only ever starts from nodes this dataset
+        let go of, never from a pattern matched over the whole graph.
+        """
+        pending = {n for n in nodes if isinstance(n, (URIRef, BNode))}
+        while pending:
+            node = pending.pop()
+            if (None, None, node) in self.g:
+                continue
+            pending.update(
+                o for o in self.g.objects(node) if isinstance(o, (URIRef, BNode))
+            )
+            self.g.remove((node, None, None))
+
     def graph_from_dataset(self, dataset_dict, dataset_ref):
 
         g = self.g
 
-        self.g.remove((dataset_ref, None, None))
+        # This profile rebuilds the dataset at its own @id: drop what earlier
+        # profiles (schemaorg) put at the original one.
+        previous = list(g.objects(dataset_ref))
+        g.remove((dataset_ref, None, None))
+        self._remove_unreferenced(previous)
 
         # Namespaces
         self._bind_namespaces()
@@ -547,18 +558,11 @@ class CIOOSDCATProfile(SchemaOrgProfile):
         dataset_ref = URIRef(dataset_uri(dataset_dict) + ".jsonld")
         g.add((dataset_ref, RDF.type, SCHEMA.Dataset))
 
-        # remove all previous contact points set by base profile as it is garbage.
-        for s, p, o in self.g.triples((None, SCHEMA.contactPoint, None)):
-            self.g.remove((s, None, None))
-        for s, p, o in g.triples((None, RDF.type, SCHEMA.ContactPoint)):
-            self.g.remove((s, None, None))
-
         for mp in load_json(dataset_dict.get("metadata-point-of-contact", "[]")):
             name = mp.get("individual-name")
             org = mp.get("organisation-name")
             email = mp.get("contact-info_email")
             roles = mp.get("role")
-            url = mp.get("contact-info_online-resource_url")
             ind_identifier = mp.get("individual-uri", {}).get("code")
             org_identifier = mp.get("organisation-uri", {}).get("code")
             uri = ind_identifier or org_identifier
@@ -593,7 +597,6 @@ class CIOOSDCATProfile(SchemaOrgProfile):
             name = responsible_party.get("individual-name")
             org = responsible_party.get("organisation-name")
             email = responsible_party.get("contact-info_email")
-            url = responsible_party.get("contact-info_online-resource_url")
             ind_identifier = responsible_party.get("individual-uri", {})
             if isinstance(ind_identifier, str):
                 ind_uri = ind_identifier
@@ -814,16 +817,7 @@ class CIOOSDCATProfile(SchemaOrgProfile):
         #     self.g.add((dataset_ref, SCHEMA.provider, Literal(provider)))
 
         # Resources
-        if dataset_dict.get("resources"):
-            for s, p, o in g.triples((None, RDF.type, SCHEMA.DataDownload)):
-                self.g.remove((s, None, None))
-            self.g.remove((dataset_ref, SCHEMA.distribution, None))
         self._resources_graph(dataset_ref, dataset_dict)
-
-        # Add contentUrl to Distribution
-        for s, p, o in self.g.triples((None, RDF.type, SCHEMA.DataDownload)):
-            url = self.g.value(s, SCHEMA.url, None)
-            g.add((s, SCHEMA.contentUrl, Literal(url)))
 
         # Identifier
         unique_identifiers = dataset_dict.get("unique-resource-identifier-full", {})
@@ -919,7 +913,7 @@ class CIOOSDCATProfile(SchemaOrgProfile):
             scope_desc = scope.get("description", {})
 
             aboutRef = BNode()
-            g.add(dataset_ref, SCHEMA.about, aboutRef)
+            g.add((dataset_ref, SCHEMA.about, aboutRef))
             g.add((aboutRef, RDF.type, SCHEMA.Event))
             g.add((aboutRef, SCHEMA.name, Literal(scope_level)))
             g.add((aboutRef, SCHEMA.description, Literal(scope_desc)))
@@ -949,7 +943,7 @@ class CIOOSDCATProfile(SchemaOrgProfile):
 
                 instrumentRef = BNode()
                 g.add((instrumentRef, RDF.type, SCHEMA.Thing))
-                g.add((instrumentRef, SCHEMA.name, instrument.get("type")))
+                g.add((instrumentRef, SCHEMA.name, Literal(instrument.get("type"))))
                 g.add(
                     (
                         instrumentRef,
@@ -964,15 +958,3 @@ class CIOOSDCATProfile(SchemaOrgProfile):
                 g.add((actionRef, SCHEMA.instrument, instrumentRef))
                 g.add((actionRef, SCHEMA.name, Literal(scope_level)))
                 g.add((aboutRef, SCHEMA.potentialAction, actionRef))
-
-        # Nodes the base profile hung off the original dataset node (its spatial
-        # Place, group Things) are left dangling once that node is replaced above.
-        orphans = True
-        while orphans:
-            orphans = {
-                s
-                for s in g.subjects(unique=True)
-                if isinstance(s, BNode) and (None, None, s) not in g
-            }
-            for s in orphans:
-                g.remove((s, None, None))
