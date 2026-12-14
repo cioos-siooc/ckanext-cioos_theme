@@ -64,7 +64,7 @@
               {%- else -%}
                 {{ h.list_dict_filter(search_facets_items, 'name', 'display_name', value) }}
               {%- endif %}
-              <a href="{{ facets.remove_field(field, value) }}" class="remove" title="{{ _('Remove') }}"><i class="fas fa-times"></i></a>
+              <a href="{{ facets.remove_field(field, value) }}" class="remove" rel="nofollow" title="{{ _('Remove') }}"><i class="fas fa-times"></i></a>
             </span>
           {% endfor %}
         {% endfor %}
@@ -73,7 +73,7 @@
             <span class="facet">{{ _('Location') }}:</span>
             <span class="filtered pill">
               {{ _('bbox') }}
-              <a href="{{ facets.remove_field(['ext_bbox','ext_prev_extent','ext_location'] ) }}" class="remove" title="{{ _('Remove') }}"><i class="fas fa-times"></i></a>
+              <a href="{{ facets.remove_field(['ext_bbox','ext_prev_extent','ext_location'] ) }}" class="remove" rel="nofollow" title="{{ _('Remove') }}"><i class="fas fa-times"></i></a>
             </span>
           {% endif %}
 
@@ -91,7 +91,7 @@
             {% else %}
              <i class="fas fa-asterisk"></i>
             {% endif %}
-              <a href="{{ facets.remove_field(['ext_year_begin','ext_year_end','ext_show_empty_range'] ) }}" class="remove" title="{{ _('Remove') }}"><i class="fas fa-times"></i></a>
+              <a href="{{ facets.remove_field(['ext_year_begin','ext_year_end','ext_show_empty_range'] ) }}" class="remove" rel="nofollow" title="{{ _('Remove') }}"><i class="fas fa-times"></i></a>
             </span>
         {% endif %}
         {% endif %}

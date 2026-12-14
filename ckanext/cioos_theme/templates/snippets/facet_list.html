@@ -46,6 +46,7 @@ facet_list_item %}
       >
         <a
           href="{{ href }}"
+          rel="nofollow"
           title="{{ label if label != label_truncated else '' }}"
         >
           <span class="item-count badge">{{ count }}</span>
@@ -61,12 +62,14 @@ facet_list_item %}
     <a
       href="{{ h.remove_url_param('_%s_limit' % name, replace=0, extras=extras, alternative_url=alternative_url) }}"
       class="read-more"
+      rel="nofollow"
       >{{ _('Show More {facet_type}').format(facet_type=title) }}</a
     >
     {% elif '_%s_limit' % name in request.args %}
     <a
       href="{{ h.remove_url_param('_%s_limit' % name, extras=extras, alternative_url=alternative_url) }}"
       class="read-more"
+      rel="nofollow"
       >{{ _('Show Only Popular {facet_type}').format(facet_type=title) }}</a
     >
     {% endif %}

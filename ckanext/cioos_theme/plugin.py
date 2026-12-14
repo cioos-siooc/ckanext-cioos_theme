@@ -21,6 +21,7 @@ from shapely.geometry import shape
 from six.moves.urllib.parse import urlparse
 
 import ckanext.cioos_theme.cli as cli
+import ckanext.cioos_theme.filter_cap as filter_cap
 import ckanext.cioos_theme.helpers as cioos_helpers
 import ckanext.cioos_theme.search_text as search_text
 from ckanext.dcat.utils import url_to_rdflib_format
@@ -463,6 +464,8 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         declaration.declare(key.ckan.cioos.datacite_org, "")
         declaration.declare(key.ckan.cioos.datacite_test_mode, "True")
         declaration.declare(key.ckan.cioos.ra_json_file, "null")
+        # most search filters an anonymous HTML dataset listing may combine
+        declaration.declare_int(key.ckan.cioos.max_search_filters, 4)
 
         # Lang option used in templates
         declaration.declare(key.lang, "")
@@ -540,6 +543,7 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
     # IBlueprint
     def get_blueprint(self):
         blueprint = Blueprint("cioos", self.__module__)
+        blueprint.before_app_request(filter_cap.refuse_too_many_filters)
         rules = [
             ("/schemamap", "schemamap", render_schemamap),
             ("/eov-icon/<filename>", "eov_icon", render_eov_icon),
