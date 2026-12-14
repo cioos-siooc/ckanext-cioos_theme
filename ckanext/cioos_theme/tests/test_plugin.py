@@ -228,3 +228,39 @@ def test_year_filter_keeps_existing_filters():
         "+organization:foo",
         "+temporal-extent-range:[2020 TO *]",
     ]
+
+
+# -- search results: trimmed for the pages that list them ------------------------
+
+LISTING_FL = {"fl": "id validated_data_dict"}
+
+
+@pytest.mark.usefixtures("with_plugins")
+@pytest.mark.parametrize(
+    "path",
+    ["/dataset/", "/organization/an-org", "/group/a-group", "/resorg/a-resorg"],
+)
+def test_listing_pages_get_trimmed_results(app, path):
+    with app.flask_app.test_request_context(path):
+        assert _theme()._renders_package_list(LISTING_FL)
+
+
+@pytest.mark.usefixtures("with_plugins")
+@pytest.mark.parametrize(
+    "path",
+    ["/dataset/a-dataset", "/organization/", "/api/3/action/package_search"],
+)
+def test_other_searches_get_full_results(app, path):
+    with app.flask_app.test_request_context(path):
+        assert not _theme()._renders_package_list(LISTING_FL)
+
+
+@pytest.mark.usefixtures("with_plugins")
+def test_searches_with_their_own_fields_get_full_results(app):
+    with app.flask_app.test_request_context("/organization/an-org"):
+        assert not _theme()._renders_package_list({"fl": "id name"})
+
+
+@pytest.mark.usefixtures("with_plugins")
+def test_searches_outside_a_request_get_full_results():
+    assert not _theme()._renders_package_list(LISTING_FL)
