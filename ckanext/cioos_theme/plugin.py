@@ -1468,15 +1468,6 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         for i, result in enumerate(search_results.get("results", [])):
             if trim_results:
                 result = {k: v for k, v in result.items() if k in LISTED_PACKAGE_FIELDS}
-                try:
-                    result["notes_translated"]["en"] = result["notes_translated"][
-                        "en"
-                    ][:200]
-                    result["notes_translated"]["fr"] = result["notes_translated"][
-                        "fr"
-                    ][:200]
-                except:
-                    pass
 
             # Update group list
             groups = result.get("groups")
