@@ -64,6 +64,20 @@ DEFAULT_GROUP_INFO_TEXT = {
 }
 
 
+# The package fields snippets/package_list.html reads.
+LISTED_PACKAGE_FIELDS = {
+    "title_translated",
+    "notes_translated",
+    "resources",
+    "state",
+    "dataset_type",
+    "type",
+    "name",
+    "private",
+    "unique-resource-identifier-full",
+}
+
+
 def config_json(key, default):
     """A JSON config value as a Python object, or `default` when unset or empty."""
     return cioos_helpers.load_json(toolkit.config.get(key) or "{}") or default
@@ -1364,6 +1378,24 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
             return None
         return group
 
+    @staticmethod
+    def _renders_package_list(search_params):
+        """Whether this search feeds an HTML page that lists its results.
+
+        The dataset search page and every group, organization and resorg
+        page render results with snippets/package_list.html, which only reads
+        LISTED_PACKAGE_FIELDS. Trimming the rest also skips the org and group
+        lookups below, which list every organization and group: on a group
+        page they used to cost ~1 s a request.
+        """
+        if not toolkit.request or search_params.get("fl") != "id validated_data_dict":
+            return False
+        endpoint = toolkit.request.endpoint or ""
+        return endpoint == "dataset.search" or (
+            endpoint.endswith(".read")
+            and "group_type" in (toolkit.request.view_args or {})
+        )
+
     # update eov search facets with keys from choices list in the scheming extension schema
     # format search results for consistant json output
     # add organization extra fields to results
@@ -1432,35 +1464,19 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
         # package_search with filters uses solr index values which are strings
         # this is inconsistant with package data which is returned as json objects
         # by the package_show and package_search end points whout filters applied
+        trim_results = self._renders_package_list(search_params)
         for i, result in enumerate(search_results.get("results", [])):
-            try:
-                if (
-                    toolkit.request.path == "/dataset/"
-                    or toolkit.request.path == "/dataset"
-                ) and search_params["fl"] == "id validated_data_dict":
-                    fields_to_keep = [
-                        "title_translated",
-                        "notes_translated",
-                        "resources",
-                        "state",
-                        "dataset_type",
-                        "type",
-                        "name",
-                        "private",
-                        "unique-resource-identifier-full",
-                    ]
-                    result = {k: v for k, v in result.items() if k in fields_to_keep}
-                    try:
-                        result["notes_translated"]["en"] = result["notes_translated"][
-                            "en"
-                        ][:200]
-                        result["notes_translated"]["fr"] = result["notes_translated"][
-                            "fr"
-                        ][:200]
-                    except:
-                        pass
-            except:
-                pass
+            if trim_results:
+                result = {k: v for k, v in result.items() if k in LISTED_PACKAGE_FIELDS}
+                try:
+                    result["notes_translated"]["en"] = result["notes_translated"][
+                        "en"
+                    ][:200]
+                    result["notes_translated"]["fr"] = result["notes_translated"][
+                        "fr"
+                    ][:200]
+                except:
+                    pass
 
             # Update group list
             groups = result.get("groups")
