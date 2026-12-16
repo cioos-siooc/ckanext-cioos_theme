@@ -230,6 +230,19 @@ def test_year_filter_keeps_existing_filters():
     ]
 
 
+@pytest.mark.usefixtures("with_plugins")
+def test_every_query_uses_edismax():
+    # Without it CKAN sends a query without a colon to dismax, which ignores
+    # wildcards, OR and parentheses.
+    assert _theme().before_dataset_search({"q": "temp*"})["defType"] == "edismax"
+
+
+@pytest.mark.usefixtures("with_plugins")
+def test_an_explicit_query_parser_is_kept():
+    params = _theme().before_dataset_search({"q": "temp", "defType": "dismax"})
+    assert params["defType"] == "dismax"
+
+
 # -- search results: trimmed for the pages that list them ------------------------
 
 LISTING_FL = {"fl": "id validated_data_dict"}

@@ -1266,6 +1266,11 @@ class Cioos_ThemePlugin(plugins.SingletonPlugin, DefaultTranslation):
 
     # handle custom temporal range search facet
     def before_dataset_search(self, search_params):
+        # CKAN sends a query without a colon to dismax, which ignores wildcards,
+        # OR and parentheses, and one with a colon to the Solr default (edismax):
+        # use edismax for every query, so the syntax in snippets/search_help.html
+        # always works.
+        search_params.setdefault("defType", "edismax")
         if toolkit.request:
             lang = toolkit.h.lang()
             search_params["qf"] = search_text.query_fields(lang)

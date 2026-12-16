@@ -17,6 +17,9 @@
       </button>
       {% endblock %}
     </div>
+    {% if type == 'dataset' %}
+      {% snippet 'snippets/search_help.html' %}
+    {% endif %}
   {% endblock %}
 
   {% block search_search_fields %}

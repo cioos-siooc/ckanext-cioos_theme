@@ -878,3 +878,145 @@ msgstr "Les limites ont été traduites automatiquement"
 
 msgid "Method: %(method)s"
 msgstr "Méthode : %(method)s"
+
+# snippets/search_help.html
+msgid "Advanced search options"
+msgstr "Options de recherche avancée"
+
+msgid "How search works"
+msgstr "Fonctionnement de la recherche"
+
+msgid "Your words are searched in the title, description, keywords, resources and full metadata record of each dataset, in both English and French. Matches in the title and keywords rank highest, and matches in the language of the page rank above the other language. Plurals and accents do not matter: salinities finds salinity, temperature finds température."
+msgstr "Vos mots sont recherchés dans le titre, la description, les mots-clés, les ressources et la fiche de métadonnées complète de chaque jeu de données, en français et en anglais. Les correspondances dans le titre et les mots-clés sont classées en premier, et celles dans la langue de la page avant l'autre langue. Le pluriel et les accents n'ont pas d'importance : salinités trouve salinité, temperature trouve température."
+
+msgid "With one or two words, a dataset must contain all of them; with three to five words, all but one; with more words, 80 percent of them."
+msgstr "Avec un ou deux mots, un jeu de données doit tous les contenir; avec trois à cinq mots, tous sauf un; avec plus de mots, 80 pour cent d'entre eux."
+
+msgid "Search syntax"
+msgstr "Syntaxe de recherche"
+
+msgid "Search for"
+msgstr "Rechercher"
+
+msgid "Example"
+msgstr "Exemple"
+
+msgid "Finds"
+msgstr "Trouve"
+
+msgid "Exact phrase"
+msgstr "Expression exacte"
+
+msgid "The words together, in this order."
+msgstr "Les mots ensemble, dans cet ordre."
+
+msgid "Nearby words"
+msgstr "Mots rapprochés"
+
+msgid "Both words, at most 3 words apart."
+msgstr "Les deux mots, à au plus 3 mots l'un de l'autre."
+
+msgid "Either word"
+msgstr "L'un ou l'autre mot"
+
+msgid "One word or the other. Keep the parentheses: without them, both words are required."
+msgstr "Un mot ou l'autre. Gardez les parenthèses : sans elles, les deux mots sont requis."
+
+msgid "Excluded word"
+msgstr "Mot exclu"
+
+msgid "Datasets without the word. NOT salinity works too."
+msgstr "Les jeux de données sans ce mot. NOT salinity fonctionne aussi."
+
+msgid "Required word"
+msgstr "Mot obligatoire"
+
+msgid "The word must be present, even in a long search."
+msgstr "Le mot doit être présent, même dans une longue recherche."
+
+msgid "Start of a word"
+msgstr "Début de mot"
+
+msgid "Any word that starts with these letters (benthic, benthos, ...)."
+msgstr "Tout mot qui commence par ces lettres (benthique, benthos, ...)."
+
+msgid "Similar spelling"
+msgstr "Orthographe proche"
+
+msgid "Words with up to two letters different, for typos."
+msgstr "Les mots qui diffèrent d'au plus deux lettres, pour les fautes de frappe."
+
+msgid "More weight"
+msgstr "Plus de poids"
+
+msgid "Ranks matches of this word higher."
+msgstr "Classe plus haut les correspondances de ce mot."
+
+msgid "One field"
+msgstr "Un seul champ"
+
+msgid "Searches only the field named before the colon (see the fields below)."
+msgstr "Ne cherche que dans le champ nommé avant les deux-points (voir les champs ci-dessous)."
+
+msgid "Range"
+msgstr "Intervalle"
+
+msgid "Values between two bounds; * leaves a bound open."
+msgstr "Les valeurs entre deux bornes; * laisse une borne ouverte."
+
+msgid "Fields"
+msgstr "Champs"
+
+msgid "Contents"
+msgstr "Contenu"
+
+msgid "Title, in either or one language"
+msgstr "Titre, dans les deux langues ou une seule"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Essential Ocean Variable"
+msgstr "Variable océanique essentielle"
+
+msgid "Organization, by the name in its web address"
+msgstr "Organisation, par le nom dans son adresse web"
+
+msgid "Resource format"
+msgstr "Format de la ressource"
+
+msgid "Resource name"
+msgstr "Nom de la ressource"
+
+msgid "Licence"
+msgstr "Licence"
+
+msgid "Status (onGoing, completed, ...)"
+msgstr "Statut (onGoing, completed, ...)"
+
+msgid "Start and end of the data"
+msgstr "Début et fin des données"
+
+msgid "When the record was added to or last updated in this catalogue"
+msgstr "Date d'ajout ou de dernière mise à jour de la fiche dans ce catalogue"
+
+msgid "Filters and sorting"
+msgstr "Filtres et tri"
+
+msgid "The map keeps the datasets whose area overlaps the drawn box."
+msgstr "La carte garde les jeux de données dont la zone chevauche le rectangle tracé."
+
+msgid "The year filter keeps the datasets whose data overlap the chosen years; tick \"Show blank range\" to also keep the datasets without dates."
+msgstr "Le filtre d'année garde les jeux de données dont les données chevauchent les années choisies; cochez « Afficher étendue vide » pour garder aussi les jeux de données sans dates."
+
+msgid "The other filters on the side keep the datasets that have the chosen value. Filters combine: a dataset must match every one of them, including several values chosen in the same filter."
+msgstr "Les autres filtres sur le côté gardent les jeux de données qui ont la valeur choisie. Les filtres se combinent : un jeu de données doit tous les satisfaire, y compris plusieurs valeurs choisies dans le même filtre."
+
+msgid "\"Order by\" sorts the results. Relevance uses the ranking described above."
+msgstr "« Trier par » ordonne les résultats. La pertinence utilise le classement décrit ci-dessus."
+
+msgid "The same syntax works in the q parameter of the package_search API."
+msgstr "La même syntaxe fonctionne dans le paramètre q de l'API package_search."
+
+msgid "Close"
+msgstr "Fermer"
