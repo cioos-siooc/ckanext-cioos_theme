@@ -1,0 +1,79 @@
+{#
+Advanced search help: a button under the dataset search box opens it in a
+Bootstrap modal. Documents what the search engine accepts: Solr edismax (forced in plugin.before_dataset_search),
+the fields and boosts of search_text.query_fields, the mm of
+solr/select-defaults.xml and the filters of the search page sidebar. Every
+example links to its own search on the current page.
+#}
+{% macro example(q) -%}
+  <a href="?q={{ q|urlencode }}"><code>{{ q }}</code></a>
+{%- endmacro %}
+
+<div class="search-help">
+  <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#search-help-modal"><i class="fas fa-question-circle" aria-hidden="true"></i>{{ _('Advanced search options') }}</button>
+</div>
+
+<div class="modal fade search-help-modal" id="search-help-modal" tabindex="-1" aria-labelledby="search-help-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable">
+<div class="modal-content">
+<div class="modal-header">
+  <h2 class="modal-title" id="search-help-title">{{ _('Advanced search options') }}</h2>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+</div>
+<div class="modal-body">
+
+  <h3>{{ _('How search works') }}</h3>
+  <p>{{ _('Your words are searched in the title, description, keywords, resources and full metadata record of each dataset, in both English and French. Matches in the title and keywords rank highest, and matches in the language of the page rank above the other language. Plurals and accents do not matter: salinities finds salinity, temperature finds température.') }}</p>
+  <p>{{ _('With one or two words, a dataset must contain all of them; with three to five words, all but one; with more words, 80 percent of them.') }}</p>
+
+  <h3>{{ _('Search syntax') }}</h3>
+  <table class="table table-condensed">
+    <thead>
+      <tr><th scope="col">{{ _('Search for') }}</th><th scope="col">{{ _('Example') }}</th><th scope="col">{{ _('Finds') }}</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>{{ _('Exact phrase') }}</td><td>{{ example('"sea surface temperature"') }}</td><td>{{ _('The words together, in this order.') }}</td></tr>
+      <tr><td>{{ _('Nearby words') }}</td><td>{{ example('"sea temperature"~3') }}</td><td>{{ _('Both words, at most 3 words apart.') }}</td></tr>
+      <tr><td>{{ _('Either word') }}</td><td>{{ example('(temperature OR salinity)') }}</td><td>{{ _('One word or the other. Keep the parentheses: without them, both words are required.') }}</td></tr>
+      <tr><td>{{ _('Excluded word') }}</td><td>{{ example('temperature -salinity') }}</td><td>{{ _('Datasets without the word. NOT salinity works too.') }}</td></tr>
+      <tr><td>{{ _('Required word') }}</td><td>{{ example('+oxygen temperature salinity') }}</td><td>{{ _('The word must be present, even in a long search.') }}</td></tr>
+      <tr><td>{{ _('Start of a word') }}</td><td>{{ example('benth*') }}</td><td>{{ _('Any word that starts with these letters (benthic, benthos, ...).') }}</td></tr>
+      <tr><td>{{ _('Similar spelling') }}</td><td>{{ example('salnity~') }}</td><td>{{ _('Words with up to two letters different, for typos.') }}</td></tr>
+      <tr><td>{{ _('More weight') }}</td><td>{{ example('temperature^3 salinity') }}</td><td>{{ _('Ranks matches of this word higher.') }}</td></tr>
+      <tr><td>{{ _('One field') }}</td><td>{{ example('title:temperature') }}</td><td>{{ _('Searches only the field named before the colon (see the fields below).') }}</td></tr>
+      <tr><td>{{ _('Range') }}</td><td>{{ example('metadata_modified:[NOW-1YEAR TO NOW]') }}</td><td>{{ _('Values between two bounds; * leaves a bound open.') }}</td></tr>
+    </tbody>
+  </table>
+
+  <h3>{{ _('Fields') }}</h3>
+  <table class="table table-condensed">
+    <thead>
+      <tr><th scope="col">{{ _('Field') }}</th><th scope="col">{{ _('Contents') }}</th><th scope="col">{{ _('Example') }}</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>title</code>, <code>title_en</code>, <code>title_fr</code></td><td>{{ _('Title, in either or one language') }}</td><td>{{ example('title_en:"sea surface temperature"') }}</td></tr>
+      <tr><td><code>notes</code></td><td>{{ _('Description') }}</td><td>{{ example('notes:benthic') }}</td></tr>
+      <tr><td><code>tags</code>, <code>tags_en</code>, <code>tags_fr</code></td><td>{{ _('Keywords') }}</td><td>{{ example('tags_en:"sea_water_temperature"') }}</td></tr>
+      <tr><td><code>eov</code></td><td>{{ _('Essential Ocean Variable') }}</td><td>{{ example('eov:seaSurfaceTemperature') }}</td></tr>
+      <tr><td><code>organization</code></td><td>{{ _('Organization, by the name in its web address') }}</td><td>{{ example('organization:cioos-pacific') }}</td></tr>
+      <tr><td><code>res_format</code></td><td>{{ _('Resource format') }}</td><td>{{ example('res_format:ERDDAP') }}</td></tr>
+      <tr><td><code>res_name</code></td><td>{{ _('Resource name') }}</td><td>{{ example('res_name:erddap') }}</td></tr>
+      <tr><td><code>license_id</code></td><td>{{ _('Licence') }}</td><td>{{ example('license_id:CC-BY-4.0') }}</td></tr>
+      <tr><td><code>progress</code></td><td>{{ _('Status (onGoing, completed, ...)') }}</td><td>{{ example('progress:onGoing') }}</td></tr>
+      <tr><td><code>temporal-extent-begin</code>, <code>temporal-extent-end</code></td><td>{{ _('Start and end of the data') }}</td><td>{{ example('temporal-extent-begin:[2020-01-01T00:00:00Z TO *]') }}</td></tr>
+      <tr><td><code>metadata_created</code>, <code>metadata_modified</code></td><td>{{ _('When the record was added to or last updated in this catalogue') }}</td><td>{{ example('metadata_created:[NOW-30DAYS TO NOW]') }}</td></tr>
+    </tbody>
+  </table>
+
+  <h3>{{ _('Filters and sorting') }}</h3>
+  <ul>
+    <li>{{ _('The map keeps the datasets whose area overlaps the drawn box.') }}</li>
+    <li>{{ _('The year filter keeps the datasets whose data overlap the chosen years; tick "Show blank range" to also keep the datasets without dates.') }}</li>
+    <li>{{ _('The other filters on the side keep the datasets that have the chosen value. Filters combine: a dataset must match every one of them, including several values chosen in the same filter.') }}</li>
+    <li>{{ _('"Order by" sorts the results. Relevance uses the ranking described above.') }}</li>
+    <li>{{ _('The same syntax works in the q parameter of the package_search API.') }}</li>
+  </ul>
+</div>
+</div>
+</div>
+</div>
