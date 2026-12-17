@@ -1,13 +1,16 @@
-Crawl-Delay: 1
+{# Served by CKAN's /robots.txt route (home.robots_txt), which renders this
+   template; a robots.txt in public/ is shadowed by that route. #}
+{% ckan_extends %}
 
-User-Agent: *
+{% block all_user_agents -%}
+Crawl-Delay: 1
 Disallow: /dataset*?
 Disallow: /organization*?
 Disallow: /group*?
 Disallow: /dataset/rate/
 Disallow: /revision/
 Disallow: /dataset/*/history
-Disallow: /api/
+Disallow: /api
 Disallow: /harvest
 Disallow: /_tracking
 Disallow: /resorg*
@@ -18,7 +21,7 @@ Disallow: /en/group*?
 Disallow: /en/dataset/rate/
 Disallow: /en/revision/
 Disallow: /en/dataset/*/history
-Disallow: /en/api/
+Disallow: /en/api
 Disallow: /en/harvest
 Disallow: /en/resorg*
 
@@ -28,7 +31,7 @@ Disallow: /fr/group*?
 Disallow: /fr/dataset/rate/
 Disallow: /fr/revision/
 Disallow: /fr/dataset/*/history
-Disallow: /fr/api/
+Disallow: /fr/api
 Disallow: /fr/harvest
 Disallow: /fr/resorg*
 
@@ -68,5 +71,8 @@ Disallow: /*.n3
 Disallow: /*.basic
 Disallow: /*.iso19115
 Disallow: /*.iso19139
+{%- endblock %}
 
-Sitemap: /sitemap/sitemap.xml
+{% block additional_user_agents -%}
+Sitemap: {{ h.url_for('/sitemap/sitemap.xml', qualified=True) }}
+{%- endblock %}
