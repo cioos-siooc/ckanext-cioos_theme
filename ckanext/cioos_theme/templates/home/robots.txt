@@ -1,6 +1,9 @@
-Crawl-Delay: 1
+{# Served by CKAN's /robots.txt route (home.robots_txt), which renders this
+   template; a robots.txt in public/ is shadowed by that route. #}
+{% ckan_extends %}
 
-User-Agent: *
+{% block all_user_agents -%}
+Crawl-Delay: 1
 Disallow: /dataset*?
 Disallow: /organization*?
 Disallow: /group*?
@@ -68,5 +71,8 @@ Disallow: /*.n3
 Disallow: /*.basic
 Disallow: /*.iso19115
 Disallow: /*.iso19139
+{%- endblock %}
 
-Sitemap: /sitemap/sitemap.xml
+{% block additional_user_agents -%}
+Sitemap: {{ h.url_for('/sitemap/sitemap.xml', qualified=True) }}
+{%- endblock %}
