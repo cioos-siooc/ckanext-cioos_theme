@@ -10,7 +10,7 @@ Disallow: /group*?
 Disallow: /dataset/rate/
 Disallow: /revision/
 Disallow: /dataset/*/history
-Disallow: /api/
+Disallow: /api
 Disallow: /harvest
 Disallow: /_tracking
 Disallow: /resorg*
@@ -21,7 +21,7 @@ Disallow: /en/group*?
 Disallow: /en/dataset/rate/
 Disallow: /en/revision/
 Disallow: /en/dataset/*/history
-Disallow: /en/api/
+Disallow: /en/api
 Disallow: /en/harvest
 Disallow: /en/resorg*
 
@@ -31,7 +31,7 @@ Disallow: /fr/group*?
 Disallow: /fr/dataset/rate/
 Disallow: /fr/revision/
 Disallow: /fr/dataset/*/history
-Disallow: /fr/api/
+Disallow: /fr/api
 Disallow: /fr/harvest
 Disallow: /fr/resorg*
 
